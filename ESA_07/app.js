@@ -11,6 +11,10 @@ let app = ( function() {
 
 	let shaderSwitch = 0;
 
+	// create sceneMatrix for scene rotation
+	let sceneRotation = 0;
+	let sceneMatrix = mat4.create();
+
 	// Array of model objects.
 	let models = [];
 
@@ -21,6 +25,11 @@ let app = ( function() {
 		center : [0, 0.25, 0],
 		// Roll and pitch of the camera.
 		up : [0, 1, 0],
+
+		// initial camera position
+		x: 0,
+    	y: 0.3,
+    	z: 1.4,
 		// Opening angle given in radian.
 		// radian = degree*2*PI/360.
 		fovy : 40.0 * Math.PI / 180,
@@ -303,29 +312,30 @@ let app = ( function() {
 
 		window.onkeydown = function(event) {
 			let sign = event.shiftKey ? -1 : 1;
-			let animate = false;
+			let camStepDist = 0.05;
 
 			// Change projection of scene.
 			switch(event.code) {
-				case('KeyO'):
-					camera.projectionType = "ortho";
-					camera.lrtb = 2;
+				case('KeyW'):
+					camera.y +=  camStepDist;
 					break;
-				case('KeyP'):
-					camera.projectionType = "perspective";
+				case('KeyS'):
+					camera.y -=  camStepDist;
+					break;
+				case('KeyA'):
+					camera.x -=  camStepDist;
+					break;
+				case('KeyD'):
+					camera.x +=  camStepDist;
 					break;
 				case('ArrowRight'):
-					deltaAngle = Math.PI * 2 / 180;
-					camera.zAngle += deltaAngle;
-					camera.zAngle %= Math.PI * 2;
+					sceneRotation += Math.PI / 90;
 					break;
 				case('ArrowLeft'):
-					deltaAngle = Math.PI * 2 / 180;
-					camera.zAngle -= deltaAngle;
-					camera.zAngle %= Math.PI * 2;
+					sceneRotation -= Math.PI / 90;
 					break;
 				case('KeyN'):
-					camera.distance *= 1 - 0.05 * sign;
+					camera.z -= camStepDist * sign;
 					break;
 				case('ArrowUp'):
 					event.preventDefault();
@@ -393,7 +403,10 @@ let app = ( function() {
 
 		setProjection();
 
-		camera.vMatrix = calculateCameraOrbit();
+		sceneMatrix = mat4.create();
+		mat4.rotateY(sceneMatrix, sceneMatrix, sceneRotation);
+
+		camera.vMatrix = calculateCameraPos();
 
 		// Loop over models.
 		for(let i = 0; i < models.length; i++) {
@@ -415,13 +428,14 @@ let app = ( function() {
 		}
 	}
 
-	function calculateCameraOrbit() {
-		let camTrajectory = [camera.distance * Math.sin(camera.zAngle), camera.height,
-			camera.distance * Math.cos(camera.zAngle)];
-		let out = mat4.create();
-		out = mat4.lookAt(out, camTrajectory, camera.center, camera.up);
-		return out;
-	}
+	function calculateCameraPos() {
+    let out = mat4.create();
+    let eye = [camera.x, camera.y, camera.z];
+
+    out = mat4.lookAt(out, eye, [camera.x, camera.y, camera.z - 1], camera.up);
+
+    return out;
+}
 
 	function setProjection() {
 		// Set projection Matrix.
@@ -463,9 +477,11 @@ let app = ( function() {
 		// Scale
         mat4.scale(mMatrix, mMatrix, model.scale);
 
-		// Combine view and model matrix
-        // by matrix multiplication to mvMatrix.        
-        mat4.multiply(mvMatrix, camera.vMatrix, mMatrix);
+		// apply global scene rotation
+		mat4.multiply(mvMatrix, camera.vMatrix, sceneMatrix);
+
+		// apply individual model transforms
+		mat4.multiply(mvMatrix, mvMatrix, mMatrix);
 
 		// Calculate normal matrix from model-view matrix.
         mat3.normalFromMat4(nMatrix, mvMatrix);
