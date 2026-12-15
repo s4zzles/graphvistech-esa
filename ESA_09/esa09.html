@@ -304,12 +304,12 @@
 			
 				// Calculate diffuse light
 				float dlLuma = max(dot(n, sj), 0.);
-				float dlMask = smoothstep(0.08, 0.24, dlLuma);
+				float dlMask = smoothstep(0.1, 0.14, dlLuma);
 				vec3 dl = mix(vec3(0.), material.kd * l.color, dlMask);
 
 				// Calculate specular light
 				float slLuma = pow(max(dot(rj, v), 0.), material.ke);
-				float slMask = smoothstep(0.2, 0.3, slLuma);
+				float slMask = smoothstep(0.26, 0.3, slLuma);
 				vec3 sl = mix(vec3(0.), material.ks * l.color, slMask);
 
 				return dl + sl;
@@ -365,6 +365,13 @@
 				else {
 					finalColor = col * vec4(phong(vPosition.xyz, n, v), 1.0);
 				}
+
+				
+				// Create outline via angle between normals and view direction
+				float edge = dot(n, v);
+				float outlineMask = smoothstep(0.2, 0.25, edge);
+				finalColor = mix(vec4(0.,0.,0.,1.), finalColor, outlineMask);
+
 				gl_FragColor = finalColor;			
 			}
 		</script>

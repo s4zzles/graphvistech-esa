@@ -45,13 +45,13 @@ let app = ( function() {
         light : [ {
             isOn : true,
             position : [ 0., 1., 0.],
-            color : [ .2, 1., .2],
+            color : [ .5, .8, .5],
 			orbitAngle : Math.PI
         },
 		{
 			isOn : true,
 			position : [0, -1, 0],
-			color : [1., 0.2, 0.2],
+			color : [.8, .5, .5],
 			orbitAngle : 0
 		},
 		]
